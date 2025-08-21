@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  phone     String   @unique
+  createdAt DateTime @default(now())
+  orders    Order[]
+  subs      Subscription[]
+}
+
+model Product {
+  id           Int      @id @default(autoincrement())
+  name         String
+  description  String?
+  priceCents   Int
+  imageUrl     String?
+  category     String?
+  subAvailable Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+enum PaymentMethod {
+  COD
+  ONLINE
+}
+
+enum OrderStatus {
+  CREATED
+  PAID
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELED
+}
+
+model Order {
+  id           Int           @id @default(autoincrement())
+  user         User          @relation(fields: [userId], references: [id])
+  userId       Int
+  itemsJson    String        // JSON array of items
+  totalCents   Int
+  address      String
+  city         String
+  payment      PaymentMethod
+  status       OrderStatus   @default(CREATED)
+  createdAt    DateTime      @default(now())
+}
+
+enum Frequency {
+  WEEKLY
+  MONTHLY
+}
+
+model Subscription {
+  id             Int         @id @default(autoincrement())
+  user           User        @relation(fields: [userId], references: [id])
+  userId         Int
+  product        Product     @relation(fields: [productId], references: [id])
+  productId      Int
+  quantity       Int         @default(1)
+  frequency      Frequency
+  nextDelivery   DateTime
+  payment        PaymentMethod @default(COD)
+  address        String
+  city           String
+  active         Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+}
+
+model OtpCode {
+  id        Int      @id @default(autoincrement())
+  phone     String
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([phone])
+}
